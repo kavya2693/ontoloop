@@ -167,7 +167,7 @@ src/ontoloop/
   cli.py                   check, validate, run
 scripts/
   generate_cases.py        seeded corpus
-  benchmark.py             the three arms
+  benchmark.py             the four arms
 app/                       FastAPI + a single page
 docs/adr/                  why the design is the way it is
 ```
