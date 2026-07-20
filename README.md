@@ -208,6 +208,67 @@ The two that matter most:
   vocabulary for event terms, a drug dictionary to resolve brand to substance,
   and a way to abstain instead of guessing.
 
+## Insights and learning
+
+I started this after reading the argument that senior engineers have stopped writing prompts
+and started writing loops. The claim is right, but almost every implementation of it I looked
+at closes the loop the same way: a second language model is asked whether the first one did a
+good job. That bothered me. The judge shares the generator's blind spots, it returns a
+different verdict on different runs, and if anyone asks what the acceptance criterion actually
+was, there is no answer beyond "another model thought it looked fine." In a regulated domain
+that is not a design, it is a gap with a model in front of it.
+
+So the bet I made was that if I picked a domain where correctness is partly decidable, I could
+replace the judge with a validator. Individual case safety reports fit. Severity comes from a
+fixed vocabulary. An adverse event cannot begin before the drug that allegedly caused it was
+administered. A fatal outcome is incompatible with a mild severity. None of that requires
+judgement, all of it is expressible in SHACL, and the SPARQL constraints in `ontology/rules.ttl`
+are the part I could write because I have spent years in ontologies rather than because I found
+them in a tutorial. What it bought is reproducibility: the same graph produces the same
+violations in the same order every time, which is the only reason any number in this repo means
+anything.
+
+The first result was the one I was hoping for. A 3B model that could not produce a single valid
+record on its own produced 17 of 20 once the validator told it what was wrong, beating a model
+nearly five times its size in less wall-clock time. That is a clean story about routing beating
+scaling, and I could have stopped there and shipped a repo that looked very good.
+
+The fourth arm is the reason I did not. Extracting with the large model and repairing with the
+cheap one should have been the best of both, and I ran it expecting to confirm that. Conformance
+went up as predicted. Accuracy went *down*, from 85.5% to 83.5%, and case by case the repair
+step improved factual accuracy on zero of twenty cases while damaging it on three. My headline
+result was half wrong and I only found out because I had built ground-truth scoring alongside
+conformance instead of trusting the validator to tell me the whole story.
+
+Sitting with that, it stopped looking like a bug and started looking like the actual finding. A
+constraint-guided repair optimises for exactly what the constraints measure and is indifferent to
+everything else. Asked to supply a `start_date` it cannot locate in the narrative, a model
+invents a plausible one, and a plausible date satisfies `MinCount` and `xsd:date` perfectly. The
+loop is not a quality mechanism. It is a conformance mechanism that will trade away correctness
+to get conformance, and it will do that silently, because the thing measuring success cannot see
+the thing being lost. Anyone putting a verifier in a loop should be able to say which property
+their verifier actually protects and which one it is quietly willing to spend.
+
+The most useful piece of debugging was smaller and more transferable. The repair step did not
+work at all at first: every case that failed on a missing field failed again after repair, and I
+assumed a 3B model was simply too weak for the job. It was not. SHACL's message for a missing
+required field reads `Less than 1 values on pv:DRUG-000003->pv:start_date`, which is written for
+a validation report and tells a model nothing about what to do. Rewriting the common constraint
+types into imperatives, and leaving nulls in the serialised record so the hole was visible, took
+those cases from stalling to converging in a single round. The model was fine. The interface
+between the validator and the model was the defect, and I had spent an hour blaming the wrong
+component.
+
+If I carried this further, I would stop repairing after the fact and push the constraints into
+the extraction step instead, since a schema-constrained decode cannot produce most of these
+violations in the first place. I would add a drug dictionary to resolve brand names to
+substances and a controlled vocabulary for event terms, which together account for most of the
+remaining accuracy gap. Above all I would give the loop a way to abstain: right now a model that
+cannot find a value guesses, the guess passes the verifier, and a confident wrong answer is worse
+than a flagged missing one for anything downstream of a safety report. That is the single change
+that would most improve this system, and it is deliberately listed as a limitation rather than
+quietly fixed, because the benchmark as it stands is what actually ran.
+
 ## License
 
 MIT
