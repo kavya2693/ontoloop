@@ -59,7 +59,35 @@ class Violation(BaseModel):
     value: str | None = None
 
     def as_instruction(self) -> str:
+        """Render the violation as something a small model can act on.
+
+        SHACL's default messages are written for a validation report, not for a
+        model being asked to make an edit. "Less than 1 values on
+        pv:DRUG-000003->pv:start_date" is accurate and useless. Rewriting the
+        common constraint types into an imperative is what makes the repair step
+        work on a 3B model instead of needing a frontier one.
+        """
         target = self.focus_node.rsplit("/", 1)[-1]
         field = self.path.rsplit("/", 1)[-1] if self.path else "record"
-        got = f" (current value: {self.value})" if self.value else ""
-        return f"- {target}.{field}: {self.message}{got}"
+        current = f" Current value: {self.value}." if self.value else ""
+
+        directive = {
+            "MinCountConstraintComponent": (
+                f"{field} is required but is missing or null. "
+                f"Find it in the narrative and fill it in."
+            ),
+            "MaxCountConstraintComponent": f"{field} has too many values; keep exactly one.",
+            "InConstraintComponent": (
+                f"{field} is not one of the permitted values. {self.message}"
+            ),
+            "DatatypeConstraintComponent": (
+                f"{field} has the wrong type. {self.message} "
+                f"Dates must be written as YYYY-MM-DD."
+            ),
+            "PatternConstraintComponent": f"{field} is malformed. {self.message}",
+            "ClosedConstraintComponent": (
+                f"{field} is not part of the schema. Remove it. {self.message}"
+            ),
+        }.get(self.constraint, self.message)
+
+        return f"- {target}.{field}: {directive}{current}"
