@@ -6,6 +6,7 @@ Arms:
   small      llama3.2:3b, single extraction, no repair
   large      phi4:14b, single extraction, no repair
   small+loop llama3.2:3b extraction, repaired against SHACL until it conforms
+  large+loop phi4:14b extraction, repaired by llama3.2:3b against SHACL
 
 Everything runs locally on CPU, so wall-clock is the cost axis rather than
 dollars. Token counts are reported too, since that is what would translate to a
@@ -27,7 +28,7 @@ from ontoloop.score import score_case
 from ontoloop.verify import validate_graph
 from ontoloop.workers import extract
 
-ARMS = ("small", "large", "small+loop")
+ARMS = ("small", "large", "small+loop", "large+loop")
 
 
 def _single_pass(narrative: str, number: int, model: str) -> dict:
@@ -56,11 +57,11 @@ def _single_pass(narrative: str, number: int, model: str) -> dict:
     }
 
 
-def _looped(narrative: str, number: int, model: str) -> dict:
+def _looped(narrative: str, number: int, model: str, repair: str | None = None) -> dict:
     # Both the extraction and the repair run on the small model. The point of
     # the arm is to see how far a 3B model gets when a verifier keeps it honest,
     # so letting the large model do the extraction here would prove nothing.
-    result = run_case(narrative, number, extract_model=model, repair_model=model)
+    result = run_case(narrative, number, extract_model=model, repair_model=repair or model)
     return {
         "case": result.best_case,
         "conforms": result.conforms,
@@ -99,8 +100,12 @@ def main() -> None:
                 outcome = _single_pass(payload["narrative"], number, small)
             elif arm == "large":
                 outcome = _single_pass(payload["narrative"], number, large)
-            else:
+            elif arm == "small+loop":
                 outcome = _looped(payload["narrative"], number, small)
+            else:
+                # The combination the three-arm result points at: pay for the
+                # large model once on the hard step, repair on the cheap one.
+                outcome = _looped(payload["narrative"], number, large, repair=small)
 
             score = score_case(outcome["case"], payload["truth"])
             row[arm] = {key: value for key, value in outcome.items() if key != "case"} | {

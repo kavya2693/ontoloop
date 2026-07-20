@@ -16,28 +16,35 @@ that a drug cannot cause an event that began before the first dose.
 
 ## The result this exists to show
 
-llama3.2 (3B), one pass, no repair: **0 of 20** records valid.
-The same model wrapped in the loop: **17 of 20**. phi4 (14B), one pass: 13 of 20.
+20 synthetic cases, run locally on CPU. Two columns, because they disagree.
 
 | arm        | conformance | field accuracy | p50 latency | output tokens |
 |------------|-------------|----------------|-------------|---------------|
 | small (3B) | 0%          | 71.0%          | 9.2 s       | 3,300         |
-| large (14B)| 65%         | 85.5%          | 27.2 s      | 3,693         |
+| large (14B)| 65%         | **85.5%**      | 27.2 s      | 3,693         |
 | small+loop | **85%**     | 78.5%          | 19.0 s      | 7,971         |
+| large+loop | 80%         | 83.5%          | 31.6 s      | 5,826         |
 
-A 3B model with a verifier beats a 14B model without one on validity, in less
-wall-clock time, at 2.4x the tokens.
+A 3B model that could not produce a single valid record on its own produces 17
+of 20 once a verifier tells it what is wrong, beating a model nearly five times
+its size in less wall-clock time.
 
-**But conformance is not correctness.** Accuracy against ground truth rose from
-71.0% to only 78.5%, and stayed below the large model's 85.5%. Among the 17
-records that passed every shape, one field in five was still wrong. SHACL can
-reject `severity: "very bad"` because the ontology enumerates the legal values.
-It cannot reject `severity: "mild"` on a narrative that says "requiring hospital
-admission", because that is a claim about the world, not about the schema.
+**And the loop makes factual accuracy worse, not better.** Adding repair to the
+large model moved accuracy from 85.5% down to 83.5%. Case by case it improved
+accuracy on **zero of twenty** and damaged it on three.
 
-Both columns are in the table for that reason. Reading only the first one would
-overstate what this does. Full analysis, including the failure breakdown by
-field, is in [benchmarks/results.md](benchmarks/results.md).
+That is not a bug in the implementation. A constraint-guided repair can only
+optimise for what the constraints measure. Asked to fill a missing `start_date`
+it cannot find in the narrative, a model supplies a plausible one, and a
+plausible date satisfies `MinCount` and `xsd:date` perfectly. SHACL rejects
+`severity: "very bad"` because the ontology enumerates the legal values; it
+cannot reject `severity: "mild"` on a narrative that says "requiring hospital
+admission", because that is a claim about the world rather than about the schema.
+
+**The loop buys structural validity and pays for it in correctness.** If you
+want valid records, use the small model with the loop. If you want correct ones,
+use the large model without it. Full analysis is in
+[benchmarks/results.md](benchmarks/results.md).
 
 ## How the loop works
 
@@ -192,11 +199,14 @@ The two that matter most:
   assessment per drug.
 - The corpus is synthetic and single-template. It understates real messiness.
 - Three of 20 cases end in `no_progress`. When the extractor never saw a field,
-  re-reading the narrative does not help it find one.
+  re-reading the narrative does not help it find one, and it will invent one.
+- There is no abstain path. A model that cannot find a value guesses, and a
+  plausible guess passes the verifier. This is the single biggest gap.
 - No dedup or entity resolution across cases, so the graph is a pile of
   independent case subgraphs rather than a connected one.
-- The obvious next arm, large model for extraction plus the loop for repair, has
-  not been run. It is likely the best combination and it is not measured here.
+- Closing the accuracy gap needs things this repo does not have: a controlled
+  vocabulary for event terms, a drug dictionary to resolve brand to substance,
+  and a way to abstain instead of guessing.
 
 ## License
 

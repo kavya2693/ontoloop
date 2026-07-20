@@ -3,20 +3,22 @@
 20 synthetic case narratives, seed 20260720, run on an Apple M-series MacBook,
 Ollama CPU-only (`num_gpu=0`), temperature 0. Reproduce with `make bench`.
 
-Three arms:
+Four arms:
 
 - **small** — llama3.2 (3B), one extraction pass, no repair
 - **large** — phi4 (14B), one extraction pass, no repair
 - **small+loop** — llama3.2 for both extraction and repair, looping against SHACL
   with a budget of 4 rounds and patience 2
+- **large+loop** — phi4 for extraction, llama3.2 for repair, same loop
 
 ## Results
 
 | arm        | conformance | field accuracy | p50 latency | total time | output tokens | model calls |
 |------------|-------------|----------------|-------------|------------|---------------|-------------|
 | small      | 0 / 20 (0%) | 71.0%          | 9.2 s       | 185 s      | 3,300         | 20          |
-| large      | 13 / 20 (65%) | 85.5%        | 27.2 s      | 547 s      | 3,693         | 20          |
-| small+loop | 17 / 20 (85%) | 78.5%        | 19.0 s      | 436 s      | 7,971         | 45          |
+| large      | 13 / 20 (65%) | **85.5%**    | 27.2 s      | 547 s      | 3,693         | 20          |
+| small+loop | **17 / 20 (85%)** | 78.5%    | 19.0 s      | 436 s      | 7,971         | 45          |
+| large+loop | 16 / 20 (80%) | 83.5%        | 31.6 s      | 744 s      | 5,826         | 31          |
 
 Conformance is the share of records that pass every SHACL shape. Field accuracy
 is the mean share of the ten scored fields matching ground truth, over all 20
@@ -76,14 +78,50 @@ budget. In each, the small model had dropped a field it could not locate in the
 narrative and re-reading the narrative did not help it find it. A loop cannot
 manufacture information that the extractor never saw.
 
+## The fourth arm, which did not do what was expected
+
+The three-arm result suggested an obvious best-of-both: extract with the large
+model, repair with the cheap one. It was run expecting it to win on both axes.
+It did not.
+
+Conformance went from 65% to 80%, as expected. Accuracy went from 85.5% **down**
+to 83.5%.
+
+Case by case, against the same model without the loop:
+
+| effect of adding repair to phi4 | cases |
+|---------------------------------|-------|
+| accuracy improved               | **0** |
+| accuracy unchanged              | 17    |
+| accuracy got worse              | 3     |
+
+The repair step did not improve factual accuracy on a single case out of twenty,
+and damaged it on three. Thirteen of the twenty records conformed on the first
+pass and were never touched. Of the seven that did not, three were repaired into
+validity and four stalled at `no_progress`.
+
+This is the clearest statement of the whole result. **The loop buys structural
+validity and pays for it in factual accuracy.** It is not a general quality
+improvement, because a constraint-guided repair can only optimise for the thing
+the constraints measure, and every edit it makes to satisfy a shape is an edit
+made without regard to whether the new value is true. Asked to fill a missing
+`start_date`, a model that cannot find one in the text will supply a plausible
+one, and a plausible date satisfies `MinCount` and `xsd:date` perfectly.
+
 ## Honest read
 
 If you need records that are structurally valid, the loop plus a small model is
-the better buy. If you need records that are factually right, neither arm here is
-good enough to deploy, and the large model is closer. The productive combination
-this benchmark points to, and which is not implemented here, is the large model
-for extraction with the loop for repair, which would be a fourth arm worth
-running before anyone drew a conclusion about production use.
+the better buy: 85% conformance at 19s and a 3B model. If you need records that
+are factually right, use the large model without a repair step, and accept 65%
+conformance. Adding the loop on top of the large model is the worst of the four
+on time and buys validity at the cost of accuracy.
+
+None of the four is good enough to deploy on real safety data. The honest
+conclusion is that SHACL is the right tool for the question it answers and the
+wrong tool for the question that matters more, and that closing the accuracy gap
+needs something this repo does not have: a controlled vocabulary for event terms,
+a drug dictionary to resolve brand to substance, and a way to abstain rather than
+guess when a field is genuinely absent from the source.
 
 ## Caveats
 
