@@ -31,11 +31,27 @@ jobs:
       - name: tests
         run: uv run pytest --cov=src/ontoloop --cov-report=term-missing
 
+      # Compared as graphs, not as text. The SHACL generator orders blank-node
+      # property lists nondeterministically, so a textual diff fails on runs
+      # where nothing actually changed.
       - name: shapes are in sync with the schema
         run: |
           uv run gen-shacl ontology/pharmacovigilance.yaml > /tmp/shapes.ttl
-          diff <(sort /tmp/shapes.ttl) <(sort ontology/generated_shapes.ttl) \
-            || (echo "generated_shapes.ttl is stale; run make shapes" && exit 1)
+          uv run python - <<'PY'
+          import sys
+          from rdflib import Graph
+          from rdflib.compare import isomorphic
+          fresh = Graph().parse("/tmp/shapes.ttl", format="turtle")
+          committed = Graph().parse("ontology/generated_shapes.ttl", format="turtle")
+          if not isomorphic(fresh, committed):
+              only_fresh = set(fresh) - set(committed)
+              only_committed = set(committed) - set(fresh)
+              print(f"generated_shapes.ttl is stale; run `make shapes`")
+              print(f"  {len(only_fresh)} triples in the schema but not committed")
+              print(f"  {len(only_committed)} triples committed but not in the schema")
+              sys.exit(1)
+          print(f"shapes match the schema ({len(fresh)} triples)")
+          PY
 
       - name: generated corpus validates against its own shapes
         run: |
