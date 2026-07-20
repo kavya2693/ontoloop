@@ -1,0 +1,71 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - run: uv sync --locked
+
+      - name: lint
+        run: uv run ruff check .
+
+      - name: format
+        run: uv run ruff format --check .
+
+      - name: types
+        run: uv run mypy
+
+      # No model is called: the loop tests stub the workers and the verifier is
+      # pure SHACL, so the suite runs without Ollama or an API key.
+      - name: tests
+        run: uv run pytest --cov=src/ontoloop --cov-report=term-missing
+
+      - name: shapes are in sync with the schema
+        run: |
+          uv run gen-shacl ontology/pharmacovigilance.yaml > /tmp/shapes.ttl
+          diff <(sort /tmp/shapes.ttl) <(sort ontology/generated_shapes.ttl) \
+            || (echo "generated_shapes.ttl is stale; run make shapes" && exit 1)
+
+      - name: generated corpus validates against its own shapes
+        run: |
+          uv run python scripts/generate_cases.py -n 40
+          uv run python - <<'PY'
+          import json, pathlib, sys
+          from ontoloop.models import Case
+          from ontoloop.graph import case_to_graph
+          from ontoloop.verify import validate_graph
+          bad = []
+          for path in sorted(pathlib.Path("data/cases").glob("*.json")):
+              record = json.loads(path.read_text())
+              conforms, violations = validate_graph(case_to_graph(Case(**record["truth"])))
+              if not conforms:
+                  bad.append((path.name, [v.message for v in violations]))
+          if bad:
+              print(bad); sys.exit(1)
+          print("all ground-truth records conform")
+          PY
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: ontoloop:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
