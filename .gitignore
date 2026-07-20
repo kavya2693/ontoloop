@@ -44,3 +44,4 @@ models/*.joblib
 data/cases/
 runs/
 .venv/
+benchmarks/run.log
