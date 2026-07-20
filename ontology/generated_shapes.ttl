@@ -1,0 +1,149 @@
+@prefix pv: <https://ontoloop.dev/pharmacovigilance/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+pv:Case a sh:NodeShape ;
+    rdfs:comment "One individual case safety report." ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 1 ;
+            sh:path pv:report_date ],
+        [ sh:class pv:Patient ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:order 2 ;
+            sh:path pv:patient ],
+        [ sh:class pv:AdverseEvent ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:order 3 ;
+            sh:path pv:events ],
+        [ sh:datatype xsd:string ;
+            sh:description "Stable identifier, prefixed by record type." ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 0 ;
+            sh:path pv:id ;
+            sh:pattern "^(CASE|PT|DRUG|AE)-[0-9]{6}$" ] ;
+    sh:targetClass pv:Case .
+
+pv:AdverseEvent a sh:NodeShape ;
+    rdfs:comment "An untoward medical occurrence. Must name exactly one suspect drug, which is what makes the report actionable for signal detection." ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:in ( "mild" "moderate" "severe" "life_threatening" "fatal" ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:order 2 ;
+            sh:path pv:severity ],
+        [ sh:datatype xsd:string ;
+            sh:description "Stable identifier, prefixed by record type." ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 0 ;
+            sh:path pv:id ;
+            sh:pattern "^(CASE|PT|DRUG|AE)-[0-9]{6}$" ],
+        [ sh:in ( "recovered" "recovering" "not_recovered" "fatal" "unknown" ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:order 3 ;
+            sh:path pv:outcome ],
+        [ sh:class pv:DrugAdministration ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:order 5 ;
+            sh:path pv:suspect_drug ],
+        [ sh:datatype xsd:string ;
+            sh:description "Verbatim event term as reported." ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 1 ;
+            sh:path pv:term ;
+            sh:pattern "^[A-Za-z][A-Za-z0-9 ,'/-]{2,127}$" ],
+        [ sh:datatype xsd:date ;
+            sh:description "Date the event began. Must not precede drug start." ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 4 ;
+            sh:path pv:onset_date ] ;
+    sh:targetClass pv:AdverseEvent .
+
+pv:DrugAdministration a sh:NodeShape ;
+    rdfs:comment "A drug the patient was taking, with dose and timing." ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:datatype xsd:float ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 1e+05 ;
+            sh:minCount 1 ;
+            sh:minInclusive 1e-02 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 2 ;
+            sh:path pv:dose_mg ],
+        [ sh:in ( "oral" "intravenous" "subcutaneous" "intramuscular" "topical" "inhalation" ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:order 3 ;
+            sh:path pv:route ],
+        [ sh:datatype xsd:date ;
+            sh:description "First administration date." ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 4 ;
+            sh:path pv:start_date ],
+        [ sh:datatype xsd:string ;
+            sh:description "Stable identifier, prefixed by record type." ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 0 ;
+            sh:path pv:id ;
+            sh:pattern "^(CASE|PT|DRUG|AE)-[0-9]{6}$" ],
+        [ sh:datatype xsd:string ;
+            sh:description "Preferred substance name, uppercase, no salt form." ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 1 ;
+            sh:path pv:drug_name ;
+            sh:pattern "^[A-Z][A-Za-z0-9 /-]{2,63}$" ] ;
+    sh:targetClass pv:DrugAdministration .
+
+pv:Patient a sh:NodeShape ;
+    rdfs:comment "The person the case concerns. De-identified by construction." ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:datatype xsd:integer ;
+            sh:description "Age in years at time of event." ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 120 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 1 ;
+            sh:path pv:age ],
+        [ sh:datatype xsd:string ;
+            sh:description "Stable identifier, prefixed by record type." ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 0 ;
+            sh:path pv:id ;
+            sh:pattern "^(CASE|PT|DRUG|AE)-[0-9]{6}$" ],
+        [ sh:in ( "male" "female" "other" "unknown" ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:order 2 ;
+            sh:path pv:sex ] ;
+    sh:targetClass pv:Patient .
+
+

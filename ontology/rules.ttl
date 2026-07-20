@@ -1,0 +1,77 @@
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix pv:   <https://ontoloop.dev/pharmacovigilance/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Cross-field rules that LinkML cannot express as slot constraints.
+# These are the ones that catch a plausible-sounding extraction that is
+# nonetheless clinically incoherent, which is exactly the failure mode an
+# LLM judge tends to wave through.
+
+pv:AdverseEvent
+    sh:sparql pv:OnsetNotBeforeDrugStart, pv:FatalOutcomeNeedsFatalSeverity, pv:FatalSeverityNeedsFatalOutcome .
+
+pv:Case
+    sh:sparql pv:OnsetNotAfterReportDate .
+
+pv:OnsetNotBeforeDrugStart
+    a sh:SPARQLConstraint ;
+    rdfs:label "onset before drug start" ;
+    sh:message "Event onset {?onset} precedes suspect drug start {?start}; a drug cannot cause an event that began before it was administered." ;
+    sh:prefixes pv: ;
+    sh:select """
+        SELECT $this ?onset ?start
+        WHERE {
+            $this pv:onset_date ?onset ;
+                  pv:suspect_drug ?drug .
+            ?drug pv:start_date ?start .
+            FILTER (?onset < ?start)
+        }
+    """ .
+
+pv:FatalOutcomeNeedsFatalSeverity
+    a sh:SPARQLConstraint ;
+    rdfs:label "fatal outcome with non-fatal severity" ;
+    sh:message "Outcome is fatal but severity is {?severity}; a fatal outcome requires severity life_threatening or fatal." ;
+    sh:prefixes pv: ;
+    sh:select """
+        SELECT $this ?severity
+        WHERE {
+            $this pv:outcome "fatal" ;
+                  pv:severity ?severity .
+            FILTER (?severity NOT IN ("fatal", "life_threatening"))
+        }
+    """ .
+
+pv:FatalSeverityNeedsFatalOutcome
+    a sh:SPARQLConstraint ;
+    rdfs:label "fatal severity with non-fatal outcome" ;
+    sh:message "Severity is fatal but outcome is {?outcome}; these must agree." ;
+    sh:prefixes pv: ;
+    sh:select """
+        SELECT $this ?outcome
+        WHERE {
+            $this pv:severity "fatal" ;
+                  pv:outcome ?outcome .
+            FILTER (?outcome != "fatal")
+        }
+    """ .
+
+pv:OnsetNotAfterReportDate
+    a sh:SPARQLConstraint ;
+    rdfs:label "event onset after report date" ;
+    sh:message "Event onset {?onset} is later than the case report date {?reported}; the event could not have been known when the case was filed." ;
+    sh:prefixes pv: ;
+    sh:select """
+        SELECT $this ?onset ?reported
+        WHERE {
+            $this pv:report_date ?reported ;
+                  pv:events ?event .
+            ?event pv:onset_date ?onset .
+            FILTER (?onset > ?reported)
+        }
+    """ .
+
+pv: sh:declare [
+    sh:prefix "pv" ;
+    sh:namespace "https://ontoloop.dev/pharmacovigilance/"
+] .
