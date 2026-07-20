@@ -7,12 +7,41 @@
 An agent loop that turns adverse drug event narratives into a knowledge graph and
 keeps repairing it until a SHACL validator says it is well formed.
 
-The verifier never calls a language model. Most agent harnesses close their loop
-by asking a second model whether the first one did a good job, which shares the
-generator's blind spots and gives a different answer on every run. Here the stop
-condition is a constraint check: cardinality, datatypes, enumerations, patterns,
-and SPARQL rules for the things a schema cannot say on its own, like the fact
-that a drug cannot cause an event that began before the first dose.
+## The problem
+
+When a patient has a bad reaction to a drug, someone writes it down in prose. A
+doctor calls a hotline, a pharmacist files a report, a nurse types a paragraph
+into a form. Before any of that can be used, it has to become a structured
+record: which drug, which event, how severe, what date, what outcome.
+
+That conversion is done by hand, by trained people, at volume, against reporting
+clocks measured in days. It is one of the more expensive bottlenecks in drug
+safety, and it is exactly the kind of reading-and-structuring work a language
+model looks well suited to.
+
+The obstacle is not capability, it is trust. A model will produce a record that
+reads perfectly and contains an invented date, a severity that contradicts the
+narrative, or a field it quietly dropped. So the real question is not "can a
+model extract this" but **"how do you know the record it produced is safe to send
+downstream?"** In a regulated pipeline, "we asked another model and it said the
+first one did fine" is not an answer. It is not reproducible, the second model
+shares the first one's blind spots, and there is no criterion you can show anyone.
+
+## The approach
+
+Make the acceptance criterion a validator instead of an opinion.
+
+The loop extracts a record, turns it into RDF, and runs it against a SHACL shapes
+graph. If it fails, the violations are rewritten as repair instructions and fed
+back. It repeats until the graph conforms, the round budget runs out, or the
+violations stop falling. **The verifier never calls a language model** — the stop
+condition is cardinality, datatypes, enumerations, patterns, and SPARQL rules for
+the constraints a schema cannot express on its own, like the fact that a drug
+cannot cause an event that began before the first dose was administered.
+
+Same input, same violations, every run. That reproducibility is what makes the
+rest of this repo measurable, and it is also the finding below that the approach
+turns out to have a hard limit.
 
 ## The result this exists to show
 
