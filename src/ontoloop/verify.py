@@ -31,9 +31,7 @@ def load_shapes(ontology_dir: Path | None = None) -> Graph:
     for name in SHAPES_FILES:
         path = directory / name
         if not path.exists():
-            raise FileNotFoundError(
-                f"missing shapes file {path}; run `make shapes` to regenerate"
-            )
+            raise FileNotFoundError(f"missing shapes file {path}; run `make shapes` to regenerate")
         shapes.parse(path, format="turtle")
     return shapes
 
@@ -52,8 +50,8 @@ def validate_graph(data: Graph, shapes: Graph | None = None) -> tuple[bool, list
     conforms, report_graph, _ = validate(
         data_graph=data,
         shacl_graph=shapes_graph,
-        advanced=True,          # required for sh:SPARQLConstraint
-        inference="none",       # keep it reproducible; no OWL surprises
+        advanced=True,  # required for sh:SPARQLConstraint
+        inference="none",  # keep it reproducible; no OWL surprises
         abort_on_first=False,
         allow_infos=False,
         allow_warnings=False,

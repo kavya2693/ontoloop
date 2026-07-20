@@ -1,0 +1,220 @@
+[
+  {
+    "case_id": "CASE-000001",
+    "small": {
+      "conforms": false,
+      "violations": 1,
+      "seconds": 9.12465629199869,
+      "output_tokens": 163,
+      "calls": 1,
+      "error": null,
+      "accuracy": 0.7,
+      "wrong_fields": [
+        "event.outcome",
+        "event.onset_date",
+        "drug.start_date"
+      ]
+    },
+    "large": {
+      "conforms": true,
+      "violations": 0,
+      "seconds": 28.390712583001005,
+      "output_tokens": 182,
+      "calls": 1,
+      "error": null,
+      "accuracy": 1.0,
+      "wrong_fields": []
+    },
+    "small+loop": {
+      "conforms": true,
+      "violations": 0,
+      "seconds": 18.94,
+      "output_tokens": 345,
+      "calls": 2,
+      "error": null,
+      "stop_reason": "conformant",
+      "first_pass_violations": 1,
+      "accuracy": 0.8,
+      "wrong_fields": [
+        "event.outcome",
+        "event.onset_date"
+      ]
+    }
+  },
+  {
+    "case_id": "CASE-000002",
+    "small": {
+      "conforms": false,
+      "violations": 1,
+      "seconds": 9.523035082995193,
+      "output_tokens": 166,
+      "calls": 1,
+      "error": null,
+      "accuracy": 0.6,
+      "wrong_fields": [
+        "event.term",
+        "event.severity",
+        "drug.drug_name",
+        "drug.start_date"
+      ]
+    },
+    "large": {
+      "conforms": true,
+      "violations": 0,
+      "seconds": 27.934728207997978,
+      "output_tokens": 189,
+      "calls": 1,
+      "error": null,
+      "accuracy": 0.7,
+      "wrong_fields": [
+        "patient.sex",
+        "event.term",
+        "drug.drug_name"
+      ]
+    },
+    "small+loop": {
+      "conforms": true,
+      "violations": 0,
+      "seconds": 19.21,
+      "output_tokens": 351,
+      "calls": 2,
+      "error": null,
+      "stop_reason": "conformant",
+      "first_pass_violations": 1,
+      "accuracy": 0.7,
+      "wrong_fields": [
+        "event.term",
+        "event.severity",
+        "drug.drug_name"
+      ]
+    }
+  },
+  {
+    "case_id": "CASE-000003",
+    "small": {
+      "conforms": false,
+      "violations": 1,
+      "seconds": 10.888171583006624,
+      "output_tokens": 161,
+      "calls": 1,
+      "error": null,
+      "accuracy": 0.8,
+      "wrong_fields": [
+        "event.onset_date",
+        "drug.start_date"
+      ]
+    },
+    "large": {
+      "conforms": true,
+      "violations": 0,
+      "seconds": 27.203934874996776,
+      "output_tokens": 184,
+      "calls": 1,
+      "error": null,
+      "accuracy": 0.9,
+      "wrong_fields": [
+        "event.term"
+      ]
+    },
+    "small+loop": {
+      "conforms": true,
+      "violations": 0,
+      "seconds": 18.66,
+      "output_tokens": 343,
+      "calls": 2,
+      "error": null,
+      "stop_reason": "conformant",
+      "first_pass_violations": 1,
+      "accuracy": 0.9,
+      "wrong_fields": [
+        "event.onset_date"
+      ]
+    }
+  },
+  {
+    "case_id": "CASE-000004",
+    "small": {
+      "conforms": false,
+      "violations": 1,
+      "seconds": 9.298239416995784,
+      "output_tokens": 169,
+      "calls": 1,
+      "error": null,
+      "accuracy": 0.8,
+      "wrong_fields": [
+        "event.onset_date",
+        "drug.start_date"
+      ]
+    },
+    "large": {
+      "conforms": true,
+      "violations": 0,
+      "seconds": 27.77959925000323,
+      "output_tokens": 182,
+      "calls": 1,
+      "error": null,
+      "accuracy": 0.9,
+      "wrong_fields": [
+        "patient.sex"
+      ]
+    },
+    "small+loop": {
+      "conforms": true,
+      "violations": 0,
+      "seconds": 20.26,
+      "output_tokens": 351,
+      "calls": 2,
+      "error": null,
+      "stop_reason": "conformant",
+      "first_pass_violations": 1,
+      "accuracy": 0.8,
+      "wrong_fields": [
+        "event.onset_date",
+        "drug.start_date"
+      ]
+    }
+  },
+  {
+    "case_id": "CASE-000005",
+    "small": {
+      "conforms": false,
+      "violations": 2,
+      "seconds": 9.166318333009258,
+      "output_tokens": 170,
+      "calls": 1,
+      "error": null,
+      "accuracy": 0.7,
+      "wrong_fields": [
+        "event.outcome",
+        "event.onset_date",
+        "drug.start_date"
+      ]
+    },
+    "large": {
+      "conforms": true,
+      "violations": 0,
+      "seconds": 28.61053804200492,
+      "output_tokens": 182,
+      "calls": 1,
+      "error": null,
+      "accuracy": 1.0,
+      "wrong_fields": []
+    },
+    "small+loop": {
+      "conforms": true,
+      "violations": 0,
+      "seconds": 33.77,
+      "output_tokens": 541,
+      "calls": 3,
+      "error": null,
+      "stop_reason": "conformant",
+      "first_pass_violations": 2,
+      "accuracy": 0.7,
+      "wrong_fields": [
+        "event.term",
+        "event.severity",
+        "event.onset_date"
+      ]
+    }
+  }
+]

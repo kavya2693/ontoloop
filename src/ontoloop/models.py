@@ -81,8 +81,7 @@ class Violation(BaseModel):
                 f"{field} is not one of the permitted values. {self.message}"
             ),
             "DatatypeConstraintComponent": (
-                f"{field} has the wrong type. {self.message} "
-                f"Dates must be written as YYYY-MM-DD."
+                f"{field} has the wrong type. {self.message} Dates must be written as YYYY-MM-DD."
             ),
             "PatternConstraintComponent": f"{field} is malformed. {self.message}",
             "ClosedConstraintComponent": (

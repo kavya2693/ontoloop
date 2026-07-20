@@ -61,12 +61,12 @@ def _equal(field: str, predicted: object, actual: object) -> bool:
         return predicted == actual
     if field == "drug.dose_mg":
         try:
-            return abs(float(predicted) - float(actual)) < 0.05
+            return abs(float(str(predicted)) - float(str(actual))) < 0.05
         except (TypeError, ValueError):
             return False
     if field == "patient.age":
         try:
-            return int(predicted) == int(actual)
+            return int(str(predicted)) == int(str(actual))
         except (TypeError, ValueError):
             return False
     # Event terms are free text in the source, so casing and surrounding

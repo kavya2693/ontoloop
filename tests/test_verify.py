@@ -38,14 +38,23 @@ def test_validation_is_deterministic(valid_case: dict) -> None:
         (lambda c: c["events"][0].update(severity="very bad"), "InConstraintComponent"),
         (lambda c: c["events"][0].update(outcome="cured"), "InConstraintComponent"),
         (lambda c: c["patient"].update(sex="M"), "InConstraintComponent"),
-        (lambda c: c["events"][0]["suspect_drug"].update(route="by mouth"), "InConstraintComponent"),
+        (
+            lambda c: c["events"][0]["suspect_drug"].update(route="by mouth"),
+            "InConstraintComponent",
+        ),
         (lambda c: c["patient"].update(age=250), "MaxInclusiveConstraintComponent"),
         (lambda c: c["patient"].update(age=-3), "MinInclusiveConstraintComponent"),
-        (lambda c: c["events"][0]["suspect_drug"].update(dose_mg=0.0), "MinInclusiveConstraintComponent"),
+        (
+            lambda c: c["events"][0]["suspect_drug"].update(dose_mg=0.0),
+            "MinInclusiveConstraintComponent",
+        ),
         (lambda c: c["events"][0].update(id="event-1"), "PatternConstraintComponent"),
         (lambda c: c["events"][0].update(suspect_drug=None), "MinCountConstraintComponent"),
         (lambda c: c.update(events=[]), "MinCountConstraintComponent"),
-        (lambda c: c["events"][0]["suspect_drug"].update(start_date="March 1 2026"), "DatatypeConstraintComponent"),
+        (
+            lambda c: c["events"][0]["suspect_drug"].update(start_date="March 1 2026"),
+            "DatatypeConstraintComponent",
+        ),
     ],
 )
 def test_broken_records_are_rejected(valid_case: dict, mutation, expected_constraint: str) -> None:
@@ -87,7 +96,9 @@ def test_severity_and_outcome_must_agree(valid_case: dict, outcome: str, severit
     ("outcome", "severity"),
     [("fatal", "fatal"), ("recovered", "mild"), ("not_recovered", "severe")],
 )
-def test_coherent_severity_outcome_pairs_pass(valid_case: dict, outcome: str, severity: str) -> None:
+def test_coherent_severity_outcome_pairs_pass(
+    valid_case: dict, outcome: str, severity: str
+) -> None:
     valid_case["events"][0]["outcome"] = outcome
     valid_case["events"][0]["severity"] = severity
     conforms, violations = check(valid_case)

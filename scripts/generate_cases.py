@@ -111,8 +111,10 @@ def _narrative(rng: random.Random, truth: dict) -> str:
         [
             f"On day {day_gap} of therapy the patient developed {event['term'].lower()}, "
             f"{severity_text}.",
-            f"Approximately {day_gap} days later {event['term'].lower()} was noted, {severity_text}.",
-            f"{event['term']} appeared {day_gap} days after the first dose and was {severity_text}.",
+            f"Approximately {day_gap} days later {event['term'].lower()} was noted, "
+            f"{severity_text}.",
+            f"{event['term']} appeared {day_gap} days after the first dose and was "
+            f"{severity_text}.",
         ]
     )
 

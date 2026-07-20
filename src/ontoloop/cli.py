@@ -15,8 +15,10 @@ from ontoloop.models import Case
 from ontoloop.trace import append, run_directory, summarise, write_graph
 from ontoloop.verify import validate_graph, violations_by_constraint
 
-app = typer.Typer(add_completion=False, help="Extract safety-report graphs and repair them "
-                                            "against SHACL until they validate.")
+app = typer.Typer(
+    add_completion=False,
+    help="Extract safety-report graphs and repair them against SHACL until they validate.",
+)
 
 
 @app.command()
@@ -34,8 +36,10 @@ def check() -> None:
         mark = "missing" if model in missing else "ok"
         typer.echo(f"  {model:24s} {mark}")
     if missing:
-        typer.secho(f"pull them with: ollama pull {' && ollama pull '.join(missing)}",
-                    fg=typer.colors.YELLOW)
+        typer.secho(
+            f"pull them with: ollama pull {' && ollama pull '.join(missing)}",
+            fg=typer.colors.YELLOW,
+        )
         raise typer.Exit(1)
 
 

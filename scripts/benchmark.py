@@ -23,7 +23,6 @@ from pathlib import Path
 from ontoloop.config import settings
 from ontoloop.graph import case_to_graph
 from ontoloop.loop import run_case
-from ontoloop.models import Case
 from ontoloop.score import score_case
 from ontoloop.verify import validate_graph
 from ontoloop.workers import extract
@@ -37,14 +36,23 @@ def _single_pass(narrative: str, number: int, model: str) -> dict:
         case, completion = extract(narrative, number, model=model)
     except Exception as exc:
         return {
-            "case": None, "conforms": False, "violations": -1, "seconds": time.perf_counter() - started,
-            "output_tokens": 0, "calls": 1, "error": f"{type(exc).__name__}: {exc}",
+            "case": None,
+            "conforms": False,
+            "violations": -1,
+            "seconds": time.perf_counter() - started,
+            "output_tokens": 0,
+            "calls": 1,
+            "error": f"{type(exc).__name__}: {exc}",
         }
     conforms, violations = validate_graph(case_to_graph(case))
     return {
-        "case": case, "conforms": conforms, "violations": len(violations),
-        "seconds": completion.seconds, "output_tokens": completion.output_tokens,
-        "calls": 1, "error": None,
+        "case": case,
+        "conforms": conforms,
+        "violations": len(violations),
+        "seconds": completion.seconds,
+        "output_tokens": completion.output_tokens,
+        "calls": 1,
+        "error": None,
     }
 
 
@@ -54,10 +62,14 @@ def _looped(narrative: str, number: int, model: str) -> dict:
     # so letting the large model do the extraction here would prove nothing.
     result = run_case(narrative, number, extract_model=model, repair_model=model)
     return {
-        "case": result.best_case, "conforms": result.conforms,
-        "violations": len(result.best_violations), "seconds": result.total_seconds,
-        "output_tokens": result.total_output_tokens, "calls": result.llm_calls,
-        "error": result.error, "stop_reason": result.stop_reason,
+        "case": result.best_case,
+        "conforms": result.conforms,
+        "violations": len(result.best_violations),
+        "seconds": result.total_seconds,
+        "output_tokens": result.total_output_tokens,
+        "calls": result.llm_calls,
+        "error": result.error,
+        "stop_reason": result.stop_reason,
         "first_pass_violations": result.first_pass_violations,
     }
 
@@ -91,13 +103,14 @@ def main() -> None:
                 outcome = _looped(payload["narrative"], number, small)
 
             score = score_case(outcome["case"], payload["truth"])
-            row[arm] = {
-                key: value for key, value in outcome.items() if key != "case"
-            } | {"accuracy": score.accuracy, "wrong_fields": score.wrong_fields}
+            row[arm] = {key: value for key, value in outcome.items() if key != "case"} | {
+                "accuracy": score.accuracy,
+                "wrong_fields": score.wrong_fields,
+            }
 
             print(
                 f"[{position}/{len(files)}] {payload['case_id']} {arm:11s} "
-                f"conforms={str(outcome['conforms']):5s} viol={outcome['violations']:2d} "
+                f"conforms={outcome['conforms']!s:5s} viol={outcome['violations']:2d} "
                 f"acc={score.accuracy:.0%} {outcome['seconds']:6.1f}s calls={outcome['calls']}",
                 flush=True,
             )
@@ -107,7 +120,10 @@ def main() -> None:
         args.out.write_text(json.dumps(records, indent=2) + "\n")
 
     print("\n" + "=" * 78)
-    header = f"{'arm':12s} {'conform':>8s} {'accuracy':>9s} {'p50 s':>7s} {'total s':>9s} {'out tok':>9s} {'calls':>6s}"
+    header = (
+        f"{'arm':12s} {'conform':>8s} {'accuracy':>9s} "
+        f"{'p50 s':>7s} {'total s':>9s} {'out tok':>9s} {'calls':>6s}"
+    )
     print(header)
     print("-" * 78)
     for arm in args.arms:

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ontoloop</title>
+<style>
+  :root {
+    --bg: #fbfbfa; --fg: #1c1c1a; --muted: #6b6b66; --line: #e2e2dd;
+    --card: #ffffff; --ok: #2e7d4f; --bad: #b3402f; --accent: #33566e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16171a; --fg: #e6e6e3; --muted: #9a9a94; --line: #2c2e33;
+      --card: #1d1f23; --ok: #6fbf8e; --bad: #e0806f; --accent: #8fb3cc;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.55 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 24px; font-size: 14px; }
+  textarea {
+    width: 100%; min-height: 130px; padding: 12px; border: 1px solid var(--line);
+    border-radius: 6px; background: var(--card); color: var(--fg);
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical;
+  }
+  .row { display: flex; gap: 10px; align-items: center; margin: 12px 0 0; flex-wrap: wrap; }
+  button {
+    padding: 8px 16px; border: 1px solid var(--accent); border-radius: 6px;
+    background: var(--accent); color: #fff; font-size: 14px; cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  select {
+    padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--card); color: var(--fg); font-size: 13px;
+  }
+  label { font-size: 13px; color: var(--muted); }
+  .status { font-size: 13px; color: var(--muted); margin-left: auto; }
+  .card {
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+    padding: 14px 16px; margin-top: 14px;
+  }
+  .verdict { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  .verdict strong { font-size: 16px; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  .meta { color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+  ul.viol { margin: 6px 0 0; padding-left: 18px; }
+  ul.viol li { margin: 3px 0; font-size: 13px; }
+  pre {
+    margin: 6px 0 0; padding: 12px; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 6px; overflow-x: auto;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  h2 { font-size: 14px; margin: 0 0 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ontoloop</h1>
+  <p class="sub">
+    Extract a safety report into RDF, validate it against SHACL, feed the violations back
+    as repair instructions, repeat until it conforms or stops improving.
+    The verifier never calls a model.
+  </p>
+
+  <textarea id="narrative" spellcheck="false"></textarea>
+
+  <div class="row">
+    <button id="go">Run the loop</button>
+    <label>extract <select id="extract"></select></label>
+    <label>repair <select id="repair"></select></label>
+    <span class="status" id="status"></span>
+  </div>
+
+  <div id="out"></div>
+</div>
+
+<script>
+const SAMPLE = {{SAMPLE}};
+const $ = id => document.getElementById(id);
+$("narrative").value = SAMPLE;
+
+let defaults = {};
+
+async function loadModels() {
+  const r = await fetch("/api/health").then(r => r.json());
+  if (!r.ok) { $("status").textContent = r.detail; $("go").disabled = true; return; }
+  defaults = r;
+  for (const sel of ["extract", "repair"]) {
+    $(sel).innerHTML = r.models.map(m => `<option>${m}</option>`).join("");
+    $(sel).value = sel === "extract" ? r.extract_model : r.repair_model;
+  }
+  $("status").textContent = `${r.models.length} models available`;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+}
+
+function render(d) {
+  const verdict = d.conforms
+    ? `<strong class="ok">conforms</strong>`
+    : `<strong class="bad">${d.final_violations} unresolved</strong>`;
+
+  const rounds = d.rounds.map(r => `
+    <tr>
+      <td>${r.index}</td><td>${r.step}</td><td>${esc(r.model)}</td>
+      <td class="num">${r.violations}</td>
+      <td class="num">${r.output_tokens}</td>
+      <td class="num">${r.seconds}s</td>
+    </tr>`).join("");
+
+  const remaining = d.remaining.length ? `
+    <div class="card">
+      <h2>Still failing</h2>
+      <ul class="viol">${d.remaining.map(v => `<li>${esc(v.message)}</li>`).join("")}</ul>
+    </div>` : "";
+
+  $("out").innerHTML = `
+    <div class="card">
+      <div class="verdict">
+        ${verdict}
+        <span class="meta">stopped because: ${esc(d.stop_reason)}</span>
+        <span class="meta">first pass: ${d.first_pass_violations} violations</span>
+        <span class="meta">${d.llm_calls} model calls, ${d.total_seconds}s</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Rounds</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>#</th><th>step</th><th>model</th><th class="num">violations</th>
+          <th class="num">out tokens</th><th class="num">time</th></tr></thead>
+          <tbody>${rounds}</tbody>
+        </table>
+      </div>
+    </div>
+    ${remaining}
+    <div class="card">
+      <h2>Record</h2>
+      <pre>${esc(JSON.stringify(d.record, null, 2))}</pre>
+    </div>`;
+}
+
+$("go").onclick = async () => {
+  $("go").disabled = true;
+  $("status").textContent = "running, this takes a while on CPU";
+  $("out").innerHTML = "";
+  try {
+    const d = await fetch("/api/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        narrative: $("narrative").value,
+        case_number: 1,
+        extract_model: $("extract").value,
+        repair_model: $("repair").value,
+      }),
+    }).then(r => r.json());
+    render(d);
+    $("status").textContent = "done";
+  } catch (e) {
+    $("status").textContent = "failed: " + e.message;
+  } finally {
+    $("go").disabled = false;
+  }
+};
+
+loadModels();
+</script>
+</body>
+</html>

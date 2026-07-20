@@ -44,10 +44,12 @@ def _literal(slot: str, value: object) -> Literal | None:
         return Literal(text)
     if slot in _NUMERIC_SLOTS:
         try:
-            caster = int if _NUMERIC_SLOTS[slot] is XSD.integer else float
-            return Literal(caster(value), datatype=_NUMERIC_SLOTS[slot])
+            number: int | float = (
+                int(str(value)) if _NUMERIC_SLOTS[slot] is XSD.integer else float(str(value))
+            )
         except (TypeError, ValueError):
             return Literal(str(value))
+        return Literal(number, datatype=_NUMERIC_SLOTS[slot])
     # Plain literals, not xsd:string-typed ones: pyshacl compares sh:in members
     # term-for-term, and the LinkML generator emits enum values untyped. A typed
     # literal here silently fails every enum check and every SPARQL equality.

@@ -129,16 +129,29 @@ def run_case(
     for index in range(1, budget + 1):
         if conforms:
             return LoopResult(
-                case_id, True, "conformant", rounds, best_case, best_violations,
-                first_pass, started,
+                case_id,
+                True,
+                "conformant",
+                rounds,
+                best_case,
+                best_violations,
+                first_pass,
+                started,
             )
 
         try:
             case, completion = repair(best_case, best_violations, narrative, model=repair_model)
         except Exception as exc:
             return LoopResult(
-                case_id, False, "repair_failed", rounds, best_case, best_violations,
-                first_pass, started, error=f"{type(exc).__name__}: {exc}",
+                case_id,
+                False,
+                "repair_failed",
+                rounds,
+                best_case,
+                best_violations,
+                first_pass,
+                started,
+                error=f"{type(exc).__name__}: {exc}",
             )
 
         conforms, violations = validate_graph(case_to_graph(case))
@@ -154,8 +167,14 @@ def run_case(
             conforms = False
             if stalled >= give_up_after:
                 return LoopResult(
-                    case_id, False, "no_progress", rounds, best_case, best_violations,
-                    first_pass, started,
+                    case_id,
+                    False,
+                    "no_progress",
+                    rounds,
+                    best_case,
+                    best_violations,
+                    first_pass,
+                    started,
                 )
 
     conforms, best_violations = validate_graph(case_to_graph(best_case))
