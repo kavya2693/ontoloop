@@ -1,0 +1,176 @@
+id: https://ontoloop.dev/pharmacovigilance
+name: pharmacovigilance
+title: Individual Case Safety Report ontology
+description: >-
+  Minimal ontology for individual case safety reports (ICSRs). Models the
+  patient, the drugs they were administered, the adverse events observed, and
+  the causal link a reporter asserts between them. Constraints follow ICH E2B(R3)
+  conventions loosely; this is a teaching subset, not a regulatory implementation.
+license: MIT
+default_prefix: pv
+default_range: string
+
+prefixes:
+  pv: https://ontoloop.dev/pharmacovigilance/
+  linkml: https://w3id.org/linkml/
+  xsd: http://www.w3.org/2001/XMLSchema#
+
+imports:
+  - linkml:types
+
+classes:
+
+  Case:
+    description: One individual case safety report.
+    slots:
+      - id
+      - report_date
+      - patient
+      - events
+    slot_usage:
+      patient:
+        required: true
+        multivalued: false
+      events:
+        required: true
+        multivalued: true
+        minimum_cardinality: 1
+
+  Patient:
+    description: The person the case concerns. De-identified by construction.
+    slots:
+      - id
+      - age
+      - sex
+
+  DrugAdministration:
+    description: A drug the patient was taking, with dose and timing.
+    slots:
+      - id
+      - drug_name
+      - dose_mg
+      - route
+      - start_date
+
+  AdverseEvent:
+    description: >-
+      An untoward medical occurrence. Must name exactly one suspect drug, which
+      is what makes the report actionable for signal detection.
+    slots:
+      - id
+      - term
+      - severity
+      - outcome
+      - onset_date
+      - suspect_drug
+    slot_usage:
+      suspect_drug:
+        required: true
+        multivalued: false
+
+slots:
+
+  id:
+    identifier: true
+    required: true
+    description: Stable identifier, prefixed by record type.
+    pattern: "^(CASE|PT|DRUG|AE)-[0-9]{6}$"
+
+  report_date:
+    range: date
+    required: true
+
+  patient:
+    range: Patient
+    inlined: true
+
+  events:
+    range: AdverseEvent
+    inlined_as_list: true
+
+  age:
+    range: integer
+    required: true
+    minimum_value: 0
+    maximum_value: 120
+    description: Age in years at time of event.
+
+  sex:
+    range: SexEnum
+    required: true
+
+  drug_name:
+    required: true
+    description: Preferred substance name, uppercase, no salt form.
+    pattern: "^[A-Z][A-Za-z0-9 /-]{2,63}$"
+
+  dose_mg:
+    range: float
+    required: true
+    minimum_value: 0.01
+    maximum_value: 100000.0
+
+  route:
+    range: RouteEnum
+    required: true
+
+  start_date:
+    range: date
+    required: true
+    description: First administration date.
+
+  term:
+    required: true
+    description: Verbatim event term as reported.
+    pattern: "^[A-Za-z][A-Za-z0-9 ,'/-]{2,127}$"
+
+  severity:
+    range: SeverityEnum
+    required: true
+
+  outcome:
+    range: OutcomeEnum
+    required: true
+
+  onset_date:
+    range: date
+    required: true
+    description: Date the event began. Must not precede drug start.
+
+  suspect_drug:
+    range: DrugAdministration
+    inlined: true
+
+enums:
+
+  SexEnum:
+    permissible_values:
+      male:
+      female:
+      other:
+      unknown:
+
+  RouteEnum:
+    permissible_values:
+      oral:
+      intravenous:
+      subcutaneous:
+      intramuscular:
+      topical:
+      inhalation:
+
+  SeverityEnum:
+    permissible_values:
+      mild:
+      moderate:
+      severe:
+      life_threatening:
+      fatal:
+
+  OutcomeEnum:
+    permissible_values:
+      recovered:
+      recovering:
+      not_recovered:
+      fatal:
+      unknown:
