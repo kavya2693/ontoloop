@@ -55,7 +55,7 @@ jobs:
 
       - name: generated corpus validates against its own shapes
         run: |
-          uv run python scripts/generate_cases.py -n 40
+          uv run python scripts/generate_cases.py
           uv run python - <<'PY'
           import json, pathlib, sys
           from ontoloop.models import Case

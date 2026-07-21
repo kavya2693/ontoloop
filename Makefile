@@ -7,7 +7,7 @@ shapes:
 	uv run gen-shacl ontology/pharmacovigilance.yaml > ontology/generated_shapes.ttl
 
 data:
-	uv run python scripts/generate_cases.py -n 40
+	uv run python scripts/generate_cases.py
 
 test:
 	uv run pytest --cov=src/ontoloop --cov-report=term-missing

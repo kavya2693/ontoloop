@@ -130,7 +130,7 @@ Needs [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com).
 ```sh
 ollama pull phi4 && ollama pull llama3.2
 make install
-make data              # 40 seeded narratives with known ground truth
+make data              # 200 seeded narratives with known ground truth
 uv run ontoloop check  # confirms Ollama is up and the models are present
 uv run ontoloop run --limit 5
 ```
@@ -165,15 +165,22 @@ docker run --rm -p 8000:8000 ontoloop
 ## The data
 
 Real pharmacovigilance narratives are not publicly shareable, so the corpus is
-generated: 40 cases from a seeded generator that writes each narrative *from* a
-known record. That inversion is what makes scoring possible, since ground truth
-exists by construction rather than by annotation.
+generated. Each narrative is written *from* a known record rather than annotated
+after the fact, which is the inversion that makes scoring possible: ground truth
+exists by construction. `make data` writes 200 cases; the count is a flag, so
+`scripts/generate_cases.py -n 500` is a one-liner and every case stays valid.
+
+The vocabulary is drawn from 40 real drugs, each with a plausible dose range and
+the correct route, and 34 event terms spanning the full severity and outcome
+enumerations including the fatal pair. That breadth matters more than raw case
+count for a graph: at 200 cases the corpus already uses all 40 drug nodes rather
+than repeating a handful.
 
 The narratives are deliberately awkward in the ways real ones are. Dates appear
 in four formats. The drug is named by brand in one sentence and by substance in
 another. Severity is implied rather than stated. Irrelevant medical history is
-mixed in. CI asserts that all 40 ground-truth records validate against the
-shapes, so a schema change that breaks the corpus fails the build.
+mixed in. CI asserts that every ground-truth record validates against the shapes,
+so a schema change that breaks the corpus fails the build.
 
 The generator is not a stand-in for real data and the numbers above should not be
 read as though it were. See the caveats in the benchmark.
